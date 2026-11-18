@@ -3,8 +3,11 @@ importScripts('common.js');
 const REQUEST_TIMEOUT_MS = 90_000;
 
 // The toolbar icon opens popup.html; the shortcut translates directly.
-chrome.commands.onCommand.addListener((command, tab) => {
-  if (command === 'toggle-page') toggleTab(tab);
+chrome.commands.onCommand.addListener(async (command, tab) => {
+  if (command !== 'toggle-page') return;
+  // Dia sends the command without its tab.
+  tab ??= (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+  if (tab) toggleTab(tab);
 });
 chrome.runtime.onInstalled.addListener(async () => {
   await migrateConfig();
