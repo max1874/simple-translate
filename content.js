@@ -459,6 +459,12 @@
   function paintUnits(units) {
     for (const [unit, { translation, complete }] of units) {
       if (unit.dead) continue;
+      if (translation === null) {
+        unit.el.replaceChildren();
+        unit.el.className = `${MARK} ${MARK}-loading`;
+        unit.el.style.display = '';
+        continue;
+      }
       // A tag cut off mid-stream is not shown yet.
       const text = complete ? translation : translation.replace(/<\/?(x\d*\/?)?$/, '');
       // A name or title the model returned unchanged would only repeat it, and
