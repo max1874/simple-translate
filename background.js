@@ -102,9 +102,8 @@ async function toggleTab(tab, restart = false) {
   }
 }
 
-// Pages translate over a port: each finished paragraph is posted as soon as
-// the model has written it, and closing the port (translation turned off)
-// aborts the request. `video` (title, channel, the lines before) marks
+// Pages translate over a port. Paragraphs stream as previews, and closing
+// the port aborts the request. `video` (title, channel, the lines before) marks
 // subtitles; 'segment' turns speech recognition into translated sentences.
 const JOBS = {
   translate: ({ texts, video }, post, signal) => translate(texts, (index, text, complete) => post({ type: 'item', index, text, complete }), signal, video),
@@ -179,9 +178,8 @@ function release() {
   if (--inFlight === 0) clearInterval(keepAlive);
 }
 
-// onItem(index, text, complete) is called as text arrives: with the growing
-// text of a single paragraph, or with each paragraph of a batch once it is
-// complete.
+// A batch is confirmed by its final reply. A null preview retracts text
+// from a rejected batch before the individual paragraphs are retried.
 async function translate(texts, onItem = () => {}, signal, video) {
   const config = { ...await loadConfig(), video };
   if (!isConfigured(config)) throw new Error(chrome.i18n.getMessage('missingConfig'));
@@ -189,9 +187,9 @@ async function translate(texts, onItem = () => {}, signal, video) {
   // JSON form models keep the tags, as plain text they often drop them all.
   if (texts.length === 1 && !TAGGED.test(texts[0])) return [await translateOne(config, texts[0], (text, complete) => onItem(0, text, complete), signal)];
   const batch = await translateBatch(config, texts, onItem, signal);
-  // A model that broke the JSON contract gets the paragraphs one by one; their
-  // text replaces whatever the batch already showed.
-  return batch ?? oneByOne(config, texts, onItem, signal);
+  if (batch) return batch;
+  texts.forEach((_, i) => onItem(i, null, false));
+  return oneByOne(config, texts, onItem, signal);
 }
 
 // A few at a time, so one rejected batch does not become eight concurrent
@@ -297,10 +295,12 @@ async function segment(text, video, signal) {
 }
 
 async function translateOne(config, text, onText, signal) {
-  return chat(config, systemPrompt(config, false, TAGGED.test(text)), text, (content) => {
+  const result = await chat(config, systemPrompt(config, false, TAGGED.test(text)), text, (content) => {
     const visible = withoutThinking(content).trim();
     if (visible) onText(visible, false);
   }, signal);
+  onText(result, true);
+  return result;
 }
 
 // A `"key": "value"` pair whose closing quote has arrived, and the pair still
@@ -338,7 +338,7 @@ async function translateBatch(config, texts, onItem, signal) {
       text = ownTags(text, tags[index]);
       if (text === null) continue;
       shown.add(index);
-      onItem(index, text, true);
+      onItem(index, text, false);
     }
     // The paragraph being written, so a long one shows as it grows.
     const open = visible.slice(end).match(OPEN_ENTRY);
