@@ -121,43 +121,21 @@ function parseAddress(baseUrl) {
   }
 }
 
-// Asks Chrome for access to the service's address and reports a refusal.
-// Must be called before any await in an event handler: the request needs the
-// user gesture (a click, or the typing or pasting that ends in a change).
-function requestAccess(baseUrl) {
-  const url = parseAddress(baseUrl);
-  if (!url) {
-    showResult(t('badAddress'), 'error');
-    return Promise.resolve(false);
-  }
-  return chrome.permissions.request({ origins: [`${url.origin}/*`] })
-    .catch(() => false)
-    .then((granted) => {
-      if (!granted) showResult(t('permissionDenied', url.host), 'error');
-      return granted;
-    });
-}
-
 function choose(id) {
   config.service = id;
   editingKey = false;
   showResult('');
-  const access = current().baseUrl ? requestAccess(current().baseUrl) : Promise.resolve(false);
   save();
   render();
-  access.then(() => loadModels());
+  loadModels();
 }
 
-// Saving a key is also when access to the service is asked for: the service
-// already selected when the page opens is never clicked.
 $('api-key').addEventListener('change', async (event) => {
   const value = event.target.value.trim();
   if (!value) return;
-  const access = requestAccess(current().baseUrl);
   editingKey = false;
   await saveService({ apiKey: value });
   render();
-  await access;
   loadModels(true);
 });
 
@@ -184,15 +162,14 @@ $('base-url').addEventListener('change', async (event) => {
   if (current().id !== 'custom') return;
   const value = event.target.value.trim();
   showResult('');
-  const access = requestAccess(value);
   // A key belongs to the host it was made for; never send it to a new one.
   const before = parseAddress(current().baseUrl);
   const after = parseAddress(value);
+  if (value && !after) showResult(t('badAddress'), 'error');
   const patch = { baseUrl: value };
   if (current().apiKey && before?.origin !== after?.origin) patch.apiKey = '';
   await saveService(patch);
   render();
-  await access;
   loadModels(true);
 });
 
@@ -212,7 +189,11 @@ $('target-lang').addEventListener('change', (event) => {
 });
 
 $('refresh-models').addEventListener('click', () => {
-  requestAccess(current().baseUrl).then(() => loadModels(true));
+  if (!parseAddress(current().baseUrl)) {
+    showResult(t('badAddress'), 'error');
+    return;
+  }
+  loadModels(true);
 });
 
 // The model list comes from the service itself, so it never goes stale.
@@ -221,9 +202,9 @@ async function loadModels(force = false) {
   const status = $('models-status');
   const list = $('models');
   const signature = `${service.baseUrl} ${service.apiKey}`;
-  if (!service.baseUrl) {
-    // Custom before an address is entered: nothing to list, and the previous
-    // service's count would mislead.
+  if (!parseAddress(service.baseUrl)) {
+    // Custom before a valid address is entered: nothing to list, and the
+    // previous service's count would mislead.
     modelsFor = '';
     list.replaceChildren();
     status.textContent = '';
@@ -254,27 +235,27 @@ function showResult(text, kind) {
   out.className = kind ?? '';
 }
 
-$('test').addEventListener('click', () => {
-  const access = requestAccess(current().baseUrl);
-  access.then(async (granted) => {
-    if (!granted) return;
-    showResult(t('testing'));
-    const sample = languageKey(config.targetLang) === 'en'
-      ? '你好！这句话用来检查翻译是否正常。'
-      : 'Hello! This sentence checks that translation works.';
-    let response;
-    try {
-      response = await chrome.runtime.sendMessage({ type: 'test', texts: [sample] });
-    } catch (error) {
-      response = { ok: false, error: error.message };
-    }
-    if (!response.ok) {
-      showResult(`✗ ${response.error}`, 'error');
-      return;
-    }
-    const seconds = (ms) => (ms / 1000).toFixed(1);
-    showResult(t('testOk', seconds(response.firstWord ?? response.total), seconds(response.total), response.translations[0]), 'ok');
-  });
+$('test').addEventListener('click', async () => {
+  if (!parseAddress(current().baseUrl)) {
+    showResult(t('badAddress'), 'error');
+    return;
+  }
+  showResult(t('testing'));
+  const sample = languageKey(config.targetLang) === 'en'
+    ? '你好！这句话用来检查翻译是否正常。'
+    : 'Hello! This sentence checks that translation works.';
+  let response;
+  try {
+    response = await chrome.runtime.sendMessage({ type: 'test', texts: [sample] });
+  } catch (error) {
+    response = { ok: false, error: error.message };
+  }
+  if (!response.ok) {
+    showResult(`✗ ${response.error}`, 'error');
+    return;
+  }
+  const seconds = (ms) => (ms / 1000).toFixed(1);
+  showResult(t('testOk', seconds(response.firstWord ?? response.total), seconds(response.total), response.translations[0]), 'ok');
 });
 
 // Two clicks, so a stray one cannot delete a key.
@@ -313,23 +294,13 @@ $('change-shortcut').addEventListener('click', () => {
 // The shortcut may be changed in another tab.
 addEventListener('focus', showShortcut);
 
-const YOUTUBE = { origins: ['https://www.youtube.com/*'] };
-
 async function showYouTube() {
-  $('youtube-subtitles').checked = await chrome.permissions.contains(YOUTUBE);
+  const { youtubeSubtitles } = await chrome.storage.local.get('youtubeSubtitles');
+  $('youtube-subtitles').checked = youtubeSubtitles === true;
 }
 
 $('youtube-subtitles').addEventListener('change', (event) => {
-  const field = event.target;
-  const enable = field.checked;
-  const access = enable ? chrome.permissions.request(YOUTUBE) : chrome.permissions.remove(YOUTUBE);
-  field.disabled = true;
-  $('youtube-status').textContent = '';
-  access.catch(() => false).then(async (granted) => {
-    if (enable && !granted) $('youtube-status').textContent = t('permissionDenied', 'youtube.com');
-    await showYouTube();
-    field.disabled = false;
-  });
+  chrome.storage.local.set({ youtubeSubtitles: event.target.checked });
 });
 showYouTube();
 addEventListener('focus', showYouTube);

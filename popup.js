@@ -22,8 +22,7 @@ async function init() {
     chrome.commands.getAll(),
   ]);
   config = loaded;
-  // Opening the panel grants activeTab, so the page can be asked directly;
-  // pages that refuse injection (chrome://, the Web Store) throw here.
+  // Pages that refuse injection (chrome://, the Web Store) throw here.
   let active = false;
   let allowed = true;
   try {
@@ -65,8 +64,7 @@ function render() {
   $('service').textContent = service.name || t('custom');
   $('model').textContent = service.baseUrl ? service.model : t('customHint');
 
-  // A missing key is set up in the settings, where Chrome is also asked for
-  // access to the service; here a saved key can only be replaced.
+  // A missing key is set up in the settings; here a saved key can only be replaced.
   const status = $('key-status');
   status.className = 'sub';
   status.textContent = '';

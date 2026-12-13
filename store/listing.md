@@ -57,7 +57,7 @@ Plain Translate translates the page you are reading with your own LLM and puts e
 
 • Your model, your key — presets for OpenRouter, OpenAI, DeepSeek and a local Ollama, or any OpenAI-compatible address. Type a model name or search the service's model list. Keys are saved per service.
 
-• Nothing runs until you click — no script on every page and no access to all websites: the extension is injected into the current tab when you click, and asks only for access to the service address you picked, plus youtube.com if you turn YouTube subtitles on.
+• Nothing runs until you translate — no script sits in every page: the translation script is injected into the current tab only when you click Translate or press the shortcut, and on youtube.com only if you turn YouTube subtitles on.
 
 • No server, no analytics — page text goes only to the service you chose, under your own account and its standard rates. The developer receives nothing.
 
@@ -79,7 +79,7 @@ Privacy policy: https://max1874.com/simple-translate/privacy
 
 • 用你自己的模型和 Key——内置 OpenRouter、OpenAI、DeepSeek、本地 Ollama，也可以填任何兼容 OpenAI 接口的地址。模型可以直接输入，也可以从服务商的模型列表里搜索。每个服务的 Key 分开保存。
 
-• 你不点，它就不动——不在每个网页常驻脚本，不要「读取所有网站」的权限：只在你点击时注入当前标签页，只申请访问你选的那个服务地址；打开 YouTube 字幕时再申请 youtube.com。
+• 你不点，它就不动——不在每个网页常驻脚本：只在你点翻译或按快捷键时注入当前标签页；只有打开 YouTube 字幕开关后，才会在 youtube.com 显示播放器按钮。
 
 • 没有服务器，没有统计——网页文字只发给你选的服务，用你自己的账号、按服务商的标准价格计费。开发者收不到任何数据。
 
@@ -95,10 +95,9 @@ Translates the web page the user is reading, on request, with an LLM service the
 
 ### Permission justifications
 
-- **activeTab**: gives access to the current tab only when the user opens the toolbar panel or presses the shortcut, so the extension needs no access to all websites. The panel uses it to ask the tab whether translation is on, to label its button.
-- **scripting**: injects the translation script and its styles into that tab at that moment; nothing is injected into pages the user has not turned translation on for. Once the user allows youtube.com from the settings switch, it registers the subtitles button's scripts on youtube.com pages, including a small script in the page's own context that reads the player's subtitle tracks, caption style settings and the current video's id, title and channel, and turns YouTube's own captions off while the translated ones are shown. Turning the switch off removes the access and the scripts.
-- **storage**: saves the user's settings: the chosen service, its API key, model, reasoning level, address (custom service only), and the target language.
-- **Optional host permissions `https://*/*`, `http://*/*`**: the translation service is any OpenAI-compatible address the user enters, including a local Ollama on `http://localhost`, so its host cannot be listed in advance. They are optional: at run time the extension requests access only to the one origin of the service the user picked, and uses it only to send translation and model-list requests there. The only other origin requested is `https://www.youtube.com/*`, and only when the user turns on "YouTube bilingual subtitles" in settings; it lets the subtitles button run in YouTube's player. Other page access comes from activeTab, not from these.
+- **scripting**: injects the translation script and its styles into the current tab when the user turns translation on, and lets the toolbar panel check whether translation is active on that tab; nothing is injected into pages the user has not turned translation on for. When the user turns on "YouTube bilingual subtitles" in settings, it registers the subtitles button's scripts on youtube.com pages, including a small script in the page's own context that reads the player's subtitle tracks, caption style settings and the current video's id, title and channel, and turns YouTube's own captions off while the translated ones are shown. Turning the switch off unregisters the scripts.
+- **storage**: saves the user's settings: the chosen service, its API key, model, reasoning level, address (custom service only), the target language, and whether YouTube bilingual subtitles are enabled.
+- **Host permissions `https://*/*`, `http://*/*`**: needed for three things that span arbitrary origins: (1) translating whichever http/https page the user opens via the keyboard shortcut (`commands.onCommand`) or toolbar panel, including Chromium-based browsers (such as Dia) that dispatch extension shortcuts without granting `activeTab`; (2) sending translation and model-list requests to any OpenAI-compatible address the user enters, including a local Ollama on `http://localhost`, so the host cannot be listed in advance; and (3) registering the subtitles button on `https://www.youtube.com/*` when the user enables YouTube bilingual subtitles in settings. No script runs on any page until the user asks for translation (or enables the YouTube switch).
 
 ### Remote code
 
@@ -129,4 +128,4 @@ Certify all three:
 
 The dashboard's "Test instructions" page, "其他说明" field, at most 500 characters:
 
-Needs an API key for an OpenAI-compatible LLM service; no account with the developer. Click the toolbar icon, then Set up a translation service: pick OpenRouter, paste a key, allow openrouter.ai, press Test. On en.wikipedia.org click the icon, then Translate this page, or press Alt+A: translations appear under paragraphs. YouTube: turn on "YouTube bilingual subtitles" in settings, allow youtube.com, open youtube.com/watch?v=UF8uR6Z6KLc and click the three-bar button left of CC.
+Needs an API key for an OpenAI-compatible LLM service; no account with the developer. Click the toolbar icon, then Set up a translation service: pick OpenRouter, paste a key, press Test. On en.wikipedia.org click the icon, then Translate this page, or press Alt+A: translations appear under paragraphs. YouTube: turn on "YouTube bilingual subtitles" in settings, open youtube.com/watch?v=UF8uR6Z6KLc and click the three-bar button left of CC.

@@ -23,20 +23,28 @@ const YOUTUBE_SCRIPTS = [
 let youtubeSync = Promise.resolve();
 
 function syncYouTube() {
-  // Permission events and installation can arrive together.
+  // Storage changes and installation can arrive together.
   youtubeSync = youtubeSync.catch(() => {}).then(async () => {
-    const allowed = await chrome.permissions.contains({ origins: [YOUTUBE] });
     const registered = new Set((await chrome.scripting.getRegisteredContentScripts()).map((s) => s.id));
+    const stored = await chrome.storage.local.get('youtubeSubtitles');
+    // 1.2–1.3.1 stored this switch as the optional youtube.com permission;
+    // carry it into storage once so upgrading users keep it on.
+    let enabled = stored.youtubeSubtitles;
+    if (enabled === undefined) {
+      enabled = registered.has('youtube-subtitles');
+      await chrome.storage.local.set({ youtubeSubtitles: enabled });
+    }
     const missing = YOUTUBE_SCRIPTS.filter((s) => !registered.has(s.id));
     const remove = YOUTUBE_SCRIPTS.filter((s) => registered.has(s.id)).map((s) => s.id);
-    if (allowed && missing.length) await chrome.scripting.registerContentScripts(missing);
-    if (!allowed && remove.length) await chrome.scripting.unregisterContentScripts({ ids: remove });
+    if (enabled && missing.length) await chrome.scripting.registerContentScripts(missing);
+    if (!enabled && remove.length) await chrome.scripting.unregisterContentScripts({ ids: remove });
   });
   return youtubeSync;
 }
 
 async function injectYouTube() {
-  if (!await chrome.permissions.contains({ origins: [YOUTUBE] })) return;
+  const { youtubeSubtitles } = await chrome.storage.local.get('youtubeSubtitles');
+  if (youtubeSubtitles !== true) return;
   const tabs = await chrome.tabs.query({ url: YOUTUBE });
   await Promise.all(tabs.map(async ({ id }) => {
     try {
@@ -51,11 +59,11 @@ async function injectYouTube() {
 }
 
 syncYouTube();
-chrome.permissions.onAdded.addListener(async ({ origins }) => {
+chrome.storage.onChanged.addListener(async (changes, area) => {
+  if (area !== 'local' || !('youtubeSubtitles' in changes)) return;
   await syncYouTube();
-  if (origins?.includes(YOUTUBE)) await injectYouTube();
+  if (changes.youtubeSubtitles.newValue === true) await injectYouTube();
 });
-chrome.permissions.onRemoved.addListener(syncYouTube);
 
 async function pageConfig() {
   const config = await loadConfig();

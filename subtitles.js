@@ -1,4 +1,4 @@
-// Registered by background.js on YouTube after the user grants access.
+// Registered by background.js on YouTube after the user turns the setting on.
 // Shows each subtitle with its translation over the video, translating ahead
 // of the playhead.
 

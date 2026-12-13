@@ -149,14 +149,6 @@ h2 {
   font-size: 12px;
 }
 
-.note:empty {
-  display: none;
-}
-
-.note.error {
-  color: var(--danger);
-}
-
 /* A group: rounded block of rows split by hairlines. */
 .group {
   padding: 0 14px;
