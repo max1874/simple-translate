@@ -31,8 +31,8 @@ for a passkey re-check now and then, which only Max can do.
 - **Screenshots**: 1280×800, in `store/screenshots/`; `en-*` for the English
   listing (Chinese and Japanese pages translated into English), `zh-*` for the
   Chinese listing (English pages translated into Chinese). Taken 2026-10-16 with
-  DeepSeek V4.1 Flash on OpenRouter; `*-3-settings.png` retaken 2026-10-21 from
-  the 1.0.2 settings page (1024×640 at 1.25×). The key shown on the settings
+  DeepSeek V4.1 Flash on OpenRouter; `*-3-settings.png` retaken 2026-12-31 from
+  the 1.3.3 settings page (1024×640 at 1.25×). The key shown on the settings
   page is a placeholder. `zh-4-youtube-subtitles.png` (2026-11-02, Chinese
   listing only) is a 1.1.0 YouTube video with DeepSeek `deepseek-flash`
   subtitles, cropped from the player; `en-4-youtube-subtitles.png`
@@ -128,4 +128,4 @@ Certify all three:
 
 The dashboard's "Test instructions" page, "其他说明" field, at most 500 characters:
 
-Needs an API key for an OpenAI-compatible LLM service; no account with the developer. Click the toolbar icon, then Set up a translation service: pick OpenRouter, paste a key, press Test. On en.wikipedia.org click the icon, then Translate this page, or press Alt+A: translations appear under paragraphs. YouTube: turn on "YouTube bilingual subtitles" in settings, open youtube.com/watch?v=UF8uR6Z6KLc and click the three-bar button left of CC.
+Needs an API key for an OpenAI-compatible LLM service; no account with the developer. Click the toolbar icon, then Set up a translation service: pick OpenRouter, paste a key, press Test. On en.wikipedia.org click the icon, then Translate this page, or press Alt+A: translations appear under paragraphs. YouTube: turn on "YouTube bilingual subtitles" in settings, open youtube.com/watch?v=UF8uR6Z6KLc and click the two-bar button left of CC.
