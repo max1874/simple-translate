@@ -26,8 +26,8 @@ for a passkey re-check now and then, which only Max can do.
 - **Category**: Productivity → Tools
 - **Language**: English (default), plus a Chinese (Simplified) listing
 - **Icon**: `icons/128.png` has an 8 px margin; the store prefers 96×96 artwork
-  on a 128×128 transparent canvas, rendered from `icons/icon.svg` with 16 px
-  padding (`store/store-icon-128.png`, source `store/source/store-icon.html`)
+  on a 128×128 transparent canvas, rendered from `icons/icon.html` with 16 px
+  padding (`store/store-icon-128.png`)
 - **Screenshots**: 1280×800, in `store/screenshots/`; `en-*` for the English
   listing (Chinese and Japanese pages translated into English), `zh-*` for the
   Chinese listing (English pages translated into Chinese). Taken 2026-10-16 with

@@ -134,10 +134,10 @@
   opacity: 0.55;
 }
 
-/* On, the translated line takes the icon's brand color, as in icons/icon.svg. */
+/* On, the translated line takes its color from the icon (icons/icon.html). */
 .simple-translate-subtitles-button[aria-pressed="true"] path:last-child {
   opacity: 1;
-  stroke: #f2b544;
+  stroke: #ffb382;
 }
 
 .simple-translate-subtitles-button[data-state="loading"] svg,

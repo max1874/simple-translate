@@ -631,8 +631,8 @@
         return el;
       };
       const icon = svg('svg', { viewBox: '0 0 24 24', width: 24, height: 24, 'aria-hidden': 'true' });
-      // The extension icon's three bars; the last is the translated line.
-      icon.append(...['M4.5 5.5h15', 'M4.5 12h10', 'M4.5 18.5h12'].map((d) => svg('path', { d })));
+      // The extension icon's two bars; the lower one is the translated line.
+      icon.append(...['M4.5 7.5h15', 'M4.5 16.5h12'].map((d) => svg('path', { d })));
       button.append(icon);
       button.addEventListener('click', () => {
         if (on) {
