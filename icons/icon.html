@@ -1,0 +1,98 @@
+<!-- Source of icons/*.png: a page that draws the icon at 1024 px. The PNGs are it with corners rounded by 22.5% of the width; 128.png has an 8 px margin. -->
+<!doctype html>
+<meta charset="utf-8">
+<style>*{margin:0;padding:0}body{width:1024px;height:1024px;overflow:hidden;background:#0b0e18}canvas{display:block;width:1024px;height:1024px}</style>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const W = 1024, H = 1024;
+const img = ctx.createImageData(W, H);
+const d = img.data;
+
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const smoothstep = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const mix = (a, b, t) => a + (b - a) * t;
+const hex = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+
+function sdCapsule(px, py, ax, ay, bx, by, r) {
+  const pax = px - ax, pay = py - ay;
+  const bax = bx - ax, bay = by - ay;
+  const h = clamp((pax * bax + pay * bay) / (bax * bax + bay * bay), 0, 1);
+  return Math.hypot(pax - bax * h, pay - bay * h) - r;
+}
+
+const cSky0 = hex(0x1b253d), cSky1 = hex(0x0a0d17);
+const cWater0 = hex(0x2a1c2e), cWater1 = hex(0x0d0b14);
+const cTop0 = hex(0xffffff), cTop1 = hex(0xc7e4ff);
+const cBot0 = hex(0xffe6a3), cBot1 = hex(0xff8060);
+const cHoriz = hex(0xffbe82);
+
+// Silky optical bilingual horizon shader: crisp cool-white source bar above a softly glowing warm-amber reflection (zero jagged edges)
+for (let y = 0; y < H; y++) {
+  const py = (y + 0.5) / 512 - 1;
+  for (let x = 0; x < W; x++) {
+    const px = (x + 0.5) / 512 - 1;
+
+    const isBelow = smoothstep(-0.06, 0.06, py);
+    const rad = Math.hypot(px, py * 0.9);
+    const sT = smoothstep(0, 1.48, rad);
+    let R = mix(mix(cSky0[0], cSky1[0], sT), mix(cWater0[0], cWater1[0], sT), isBelow);
+    let G = mix(mix(cSky0[1], cSky1[1], sT), mix(cWater0[1], cWater1[1], sT), isBelow);
+    let B = mix(mix(cSky0[2], cSky1[2], sT), mix(cWater0[2], cWater1[2], sT), isBelow);
+
+    // Subtle luminous atmospheric horizon line between original & translation planes
+    const horizGlow = Math.exp(-Math.abs(py) * 20.0) * 0.30 * (1 - smoothstep(0.45, 1.05, Math.abs(px)));
+    R += cHoriz[0] * horizGlow;
+    G += cHoriz[1] * horizGlow;
+    B += cHoriz[2] * horizGlow;
+
+    // Upper razor-crisp source line (y = -0.31)
+    const dTop = sdCapsule(px, py, -0.52, -0.31, 0.52, -0.31, 0.115);
+    const topGlow = 0.28 * Math.exp(-Math.max(dTop, 0) * 5.0);
+    R += cTop1[0] * topGlow;
+    G += cTop1[1] * topGlow;
+    B += cTop1[2] * topGlow;
+
+    const topMask = smoothstep(0.008, -0.008, dTop);
+    if (topMask > 0) {
+      const tT = smoothstep(-0.55, 0.55, px);
+      R = mix(R, mix(cTop0[0], cTop1[0], tT), topMask);
+      G = mix(G, mix(cTop0[1], cTop1[1], tT), topMask);
+      B = mix(B, mix(cTop0[2], cTop1[2], tT), topMask);
+    }
+
+    // Lower warm optical-focus translated line (silky soft gaussian edge, slightly shorter like a natural translation)
+    const dBot = sdCapsule(px, py, -0.52, 0.31, 0.34, 0.31, 0.115);
+    const botBloom = 0.58 * Math.exp(-Math.max(dBot, 0) * 4.0);
+    R += cBot1[0] * botBloom;
+    G += cBot1[1] * botBloom;
+    B += cBot1[2] * botBloom;
+
+    // Smooth logistic soft-focus cover (just like Barely's silky optical falloff)
+    const botMask = 1 / (1 + Math.exp(dBot / 0.018));
+    if (botMask > 0.002) {
+      const bT = smoothstep(-0.55, 0.42, px);
+      const coreBoost = smoothstep(0.04, -0.06, dBot) * 0.35;
+      const br = clamp(mix(cBot0[0], cBot1[0], bT) + 255 * coreBoost, 0, 255);
+      const bg = clamp(mix(cBot0[1], cBot1[1], bT) + 240 * coreBoost, 0, 255);
+      const bb = clamp(mix(cBot0[2], cBot1[2], bT) + 200 * coreBoost, 0, 255);
+      R = mix(R, br, botMask);
+      G = mix(G, bg, botMask);
+      B = mix(B, bb, botMask);
+    }
+
+    const n = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+    const dither = (n - 0.5) * 1.4;
+    const i = (y * W + x) * 4;
+    d[i] = clamp(R + dither, 0, 255);
+    d[i + 1] = clamp(G + dither, 0, 255);
+    d[i + 2] = clamp(B + dither, 0, 255);
+    d[i + 3] = 255;
+  }
+}
+ctx.putImageData(img, 0, 0);
+</script>
